@@ -90,7 +90,7 @@ The same page explains that Codex splits plain-word chains joined by `&&`, `||`,
 > `settings.json` file. To specify a different name or a list of names, use the
 > `context.fileName` property.
 
-**Supports:** Linking Google Antigravity and Gemini CLI reviews to their live rule, skill, prompting, and `GEMINI.md` pages, and verifying actual local settings (`context.fileName`, rule budgets) before proposing edits.
+**Supports:** Linking Google Antigravity and Gemini CLI reviews to their live rule, skill, and `GEMINI.md` pages, and verifying actual local settings (`context.fileName`, rule budgets) before proposing edits.
 
 **Does not decide:** CanonRail install targets for Antigravity or Gemini CLI, copied vendor guidance, or automatic rewriting of instruction files.
 
