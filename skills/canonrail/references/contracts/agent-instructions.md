@@ -28,4 +28,5 @@ Each coding tool still controls how it finds and prioritizes instruction files.
 - Remove repeated explanations and status that will go stale.
 - Make each link specific enough that an agent knows when to follow it.
 - Route workers to the current sequence owner instead of copying its next assignment or treating a future milestone as ready work.
+- For current tool behavior, use [Live tool guides](../live-guides.md): run any built-in audit first, read live docs, and check each finding against the real setup.
 - Run the repository's document check and the project checks required for the change.

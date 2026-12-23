@@ -85,6 +85,10 @@ Complete this step when one primary document type is selected.
 Use the current tool's skill loader to open the matching linked contract.
 Then read the project files that contain the facts needed by the document.
 
+When checking agent instruction files against current tool behavior, also read [Live tool guides](references/live-guides.md).
+Run any built-in audit first, then open only the live links for the active tool.
+Check each finding against the actual setup before proposing edits.
+
 The contract says what belongs in the document.
 The project supplies its names, commands, architecture, status, and approval rules.
 

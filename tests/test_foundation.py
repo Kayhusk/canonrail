@@ -3,6 +3,7 @@ import re
 import subprocess
 import unittest
 from pathlib import Path
+from urllib.parse import urlparse
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,7 @@ EXPECTED_FILES = (
     "CHANGELOG.md",
     "PLAN.md",
     "docs/research/foundation-sources.md",
+    "docs/research/live-guide-sources.md",
     "docs/architecture.md",
     "docs/architecture.html",
     "docs/architecture.png",
@@ -36,6 +38,7 @@ EXPECTED_FILES = (
     ".codex-plugin/plugin.json",
     ".agents/plugins/marketplace.json",
     "skills/canonrail/SKILL.md",
+    "skills/canonrail/references/live-guides.md",
     "skills/canonrail/references/project-context.md",
     ".github/workflows/ci.yml",
     *(
@@ -62,12 +65,16 @@ PUBLIC_PROSE_FILES = (
     ".github/workflows/ci.yml",
     ".mdsmith.yml",
     "skills/canonrail/SKILL.md",
+    "skills/canonrail/references/live-guides.md",
     "skills/canonrail/references/project-context.md",
     *(f"skills/canonrail/references/contracts/{CONTRACT_FILES[name]}.md" for name in CONTRACTS),
     *(f"fixtures/{name}/valid.md" for name in CONTRACTS),
     *(f"fixtures/{name}/invalid.md.txt" for name in CONTRACTS),
 )
-QUOTE_PROTECTED_PROSE_FILES = ("docs/research/foundation-sources.md",)
+QUOTE_PROTECTED_PROSE_FILES = (
+    "docs/research/foundation-sources.md",
+    "docs/research/live-guide-sources.md",
+)
 FORBIDDEN_PUBLIC_PHRASES = (
     "a testament to",
     "adjacent-invalid",
@@ -103,6 +110,32 @@ FORBIDDEN_PROSE_CHARACTERS = {
     "✅": "decorative emoji",
 }
 PUBLIC_TEXT_SUFFIXES = {".json", ".md", ".py", ".txt", ".yaml", ".yml"}
+ALLOWED_LIVE_GUIDE_HOSTS = {
+    "code.claude.com",
+    "platform.claude.com",
+    "learn.chatgpt.com",
+    "developers.openai.com",
+    "antigravity.google",
+    "aistudio.google.com",
+}
+ALLOWED_GITHUB_HOSTS = {"github.com", "raw.githubusercontent.com"}
+ALLOWED_GITHUB_PREFIX = "/google-gemini/"
+
+
+def disallowed_live_guide_urls(text):
+    bad = []
+    for url in re.findall(r"https?://[^\s)>]+", text):
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme != "https":
+            bad.append(url)
+        elif host in ALLOWED_LIVE_GUIDE_HOSTS:
+            continue
+        elif host in ALLOWED_GITHUB_HOSTS and parsed.path.startswith(ALLOWED_GITHUB_PREFIX):
+            continue
+        else:
+            bad.append(url)
+    return bad
 
 
 def run_mdsmith(*args, stdin=None):
@@ -325,6 +358,87 @@ class CanonRailTests(unittest.TestCase):
         self.assertIn("Do not require a separate architecture milestone for every change.", text)
         self.assertIn("Do not impose a universal layer-by-layer build order.", text)
         self.assertIn("Structure checks do not decide whether architecture is adequate.", text)
+
+    def test_live_guides_reference_is_wired_and_scoped(self):
+        skill = (ROOT / "skills/canonrail/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("](references/live-guides.md)", skill)
+        self.assertIn("Run any built-in audit first", skill)
+        self.assertIn("Check each finding against the actual setup before proposing edits.", skill)
+
+        contract = (
+            ROOT / "skills/canonrail/references/contracts/agent-instructions.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("](../live-guides.md)", contract)
+        self.assertIn("check each finding against the real setup", contract)
+
+        live_guides = (
+            ROOT / "skills/canonrail/references/live-guides.md"
+        ).read_text(encoding="utf-8")
+        for required in (
+            "This page holds links only.",
+            "## Procedure",
+            "check which instruction files the tool actually loaded in this session",
+            "## Anthropic (Claude Code and Claude models)",
+            "## OpenAI (Codex and OpenAI models)",
+            "## Google (Antigravity and Gemini CLI)",
+            "### Antigravity",
+            "### Gemini CLI",
+            "/doctor prompt-audit",
+            "/claude-api prompt-audit",
+            "/skill-doctor",
+            "Check every finding against the actual repository and tool setup before proposing it",
+            'report it as "not checked"; never assume the default and never work around the block.',
+            "Return proposals only",
+            "### Verified proposal against actual setup",
+            "### Unverified default assumption",
+        ):
+            self.assertIn(required, live_guides)
+
+        urls = re.findall(r"https?://[^\s)>]+", live_guides)
+        self.assertGreaterEqual(len(urls), 12)
+        self.assertEqual(disallowed_live_guide_urls(live_guides), [])
+
+        sections = re.split(r"(?m)^## ", live_guides)
+        vendor_sections = {
+            name: next(s for s in sections if s.startswith(name))
+            for name in ("Anthropic", "OpenAI", "Google")
+        }
+        for name, body in vendor_sections.items():
+            section_urls = re.findall(r"https?://[^\s)>]+", body)
+            self.assertGreaterEqual(len(section_urls), 4, name)
+            self.assertTrue(
+                any(u.endswith("/llms.txt") for u in section_urls),
+                f"{name} section must include an llms.txt discovery index",
+            )
+
+        foundation = (ROOT / "docs/research/foundation-sources.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("live-guide-sources.md", foundation)
+
+        evidence = (ROOT / "docs/research/live-guide-sources.md").read_text(
+            encoding="utf-8"
+        )
+        for source_id in ("L01", "L02", "L03", "L04", "L05"):
+            self.assertIn(source_id, evidence)
+        self.assertIn("## Admission record", evidence)
+
+    def test_live_guide_url_check_rejects_unofficial_hosts(self):
+        sample = (
+            "- [Good](https://learn.chatgpt.com/docs/agent-configuration/agents-md.md)\n"
+            "- [Good GH](https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md)\n"
+            "- [Bad host](https://example.com/agents-guide.md)\n"
+            "- [Bad GH](https://raw.githubusercontent.com/other-org/repo/main/AGENTS.md)\n"
+            "- [Plain http](http://learn.chatgpt.com/docs/llms.txt)\n"
+        )
+        self.assertEqual(
+            disallowed_live_guide_urls(sample),
+            [
+                "https://example.com/agents-guide.md",
+                "https://raw.githubusercontent.com/other-org/repo/main/AGENTS.md",
+                "http://learn.chatgpt.com/docs/llms.txt",
+            ],
+        )
 
     def test_skill_bundles_each_document_contract(self):
         contract_dir = ROOT / "skills/canonrail/references/contracts"
