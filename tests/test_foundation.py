@@ -21,6 +21,7 @@ EXPECTED_FILES = (
     "CHANGELOG.md",
     "PLAN.md",
     "docs/research/foundation-sources.md",
+    "docs/research/live-guide-sources.md",
     "docs/architecture.md",
     "docs/architecture.html",
     "docs/architecture.png",
@@ -36,6 +37,7 @@ EXPECTED_FILES = (
     ".codex-plugin/plugin.json",
     ".agents/plugins/marketplace.json",
     "skills/canonrail/SKILL.md",
+    "skills/canonrail/references/live-guides.md",
     "skills/canonrail/references/project-context.md",
     ".github/workflows/ci.yml",
     *(
@@ -62,12 +64,16 @@ PUBLIC_PROSE_FILES = (
     ".github/workflows/ci.yml",
     ".mdsmith.yml",
     "skills/canonrail/SKILL.md",
+    "skills/canonrail/references/live-guides.md",
     "skills/canonrail/references/project-context.md",
     *(f"skills/canonrail/references/contracts/{CONTRACT_FILES[name]}.md" for name in CONTRACTS),
     *(f"fixtures/{name}/valid.md" for name in CONTRACTS),
     *(f"fixtures/{name}/invalid.md.txt" for name in CONTRACTS),
 )
-QUOTE_PROTECTED_PROSE_FILES = ("docs/research/foundation-sources.md",)
+QUOTE_PROTECTED_PROSE_FILES = (
+    "docs/research/foundation-sources.md",
+    "docs/research/live-guide-sources.md",
+)
 FORBIDDEN_PUBLIC_PHRASES = (
     "a testament to",
     "adjacent-invalid",
@@ -325,6 +331,66 @@ class CanonRailTests(unittest.TestCase):
         self.assertIn("Do not require a separate architecture milestone for every change.", text)
         self.assertIn("Do not impose a universal layer-by-layer build order.", text)
         self.assertIn("Structure checks do not decide whether architecture is adequate.", text)
+
+    def test_live_guides_reference_is_wired_and_scoped(self):
+        skill = (ROOT / "skills/canonrail/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("](references/live-guides.md)", skill)
+        self.assertIn("Run any built-in audit first", skill)
+        self.assertIn("Check each finding against the actual setup before proposing edits.", skill)
+
+        contract = (
+            ROOT / "skills/canonrail/references/contracts/agent-instructions.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("](../live-guides.md)", contract)
+        self.assertIn("check each finding against the real setup", contract)
+
+        live_guides = (
+            ROOT / "skills/canonrail/references/live-guides.md"
+        ).read_text(encoding="utf-8")
+        for required in (
+            "This page holds links only.",
+            "## Procedure",
+            "## Anthropic (Claude Code and Claude models)",
+            "## OpenAI (Codex and OpenAI models)",
+            "## Google (Antigravity and Gemini CLI)",
+            "/doctor prompt-audit",
+            "/claude-api prompt-audit",
+            "/skill-doctor",
+            "https://code.claude.com/docs/en/memory.md",
+            "https://code.claude.com/docs/en/best-practices.md",
+            "https://code.claude.com/docs/en/skills.md",
+            "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md",
+            "https://code.claude.com/docs/llms.txt",
+            "https://platform.claude.com/llms.txt",
+            "https://learn.chatgpt.com/docs/agent-configuration/agents-md.md",
+            "https://learn.chatgpt.com/docs/agent-configuration/rules.md",
+            "https://developers.openai.com/api/docs/guides/latest-model.md",
+            "https://learn.chatgpt.com/docs/customization/overview.md",
+            "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra.md",
+            "https://learn.chatgpt.com/docs/llms.txt",
+            "https://antigravity.google/docs/rules.md",
+            "https://antigravity.google/docs/skills.md",
+            "https://antigravity.google/docs/learn/prompting.md",
+            "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md",
+            "https://antigravity.google/llms.txt",
+            "Check every finding against the actual repository and local tool setup before proposing it.",
+            "Return proposals only.",
+            "### Verified proposal against actual setup",
+            "### Unverified default assumption",
+        ):
+            self.assertIn(required, live_guides)
+
+        foundation = (ROOT / "docs/research/foundation-sources.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("live-guide-sources.md", foundation)
+
+        evidence = (ROOT / "docs/research/live-guide-sources.md").read_text(
+            encoding="utf-8"
+        )
+        for source_id in ("L01", "L02", "L03", "L04", "L05"):
+            self.assertIn(source_id, evidence)
+        self.assertIn("## Admission record", evidence)
 
     def test_skill_bundles_each_document_contract(self):
         contract_dir = ROOT / "skills/canonrail/references/contracts"

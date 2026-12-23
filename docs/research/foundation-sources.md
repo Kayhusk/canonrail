@@ -373,6 +373,7 @@ Search results pointed to older `prd-to-plan` and `write-a-prd` paths that retur
 | Plain public writing | S02, S17 | Retain | CanonRail chooses its exact writing rules and automated checks; the sources do not define a complete writing-quality gate. |
 | New-project setup and existing-project adaptation | S14, S19, S20, S22 | Add two branches to the existing document procedure | Branches govern evidence and document review, not architecture design, engineering assignment, or project scaffolding. |
 | Readiness and real prerequisites | S14, S19, S21, S22 | Add content review to current roadmap and execution-plan contracts | Only decisions and artifacts consumed by the selected work can block it. Structure checks do not establish readiness. |
+| Live tool-guide pointers for agent instruction reviews | [live-guide-sources.md](live-guide-sources.md) (L01-L05), S07, S16 | Add one pointer-only reference and review step | Links official live pages without copying advice or changing install targets. |
 
 ## Selected rule-by-rule contract reviews
 
