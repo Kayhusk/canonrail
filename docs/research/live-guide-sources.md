@@ -56,19 +56,19 @@ The same page explains that Codex splits plain-word chains joined by `&&`, `||`,
 
 **Does not decide:** Project command policy, approval rules, or whether a project uses `.rules` files.
 
-### L04 - OpenAI latest model and Codex prompting guidance
+### L04 - OpenAI latest model guide and Codex docs index
 
 **Source class:** OpenAI product documentation.
 
-**Sources:** <https://developers.openai.com/api/docs/guides/latest-model.md> and <https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra.md>
+**Sources:** <https://developers.openai.com/api/docs/guides/latest-model.md> and <https://learn.chatgpt.com/docs/llms.txt>
 
 > Start with your existing prompt. Try removing broad instructions about formatting, coding style, and frontend design one at a time. For example, if your app needs a one-line status update, remove any instruction to always include a summary and next steps. Keep the conventions, design requirements, and output formats your application relies on.
 
-> Use [`AGENTS.md`](https://learn.chatgpt.com/docs/agent-configuration/agents-md) for project requirements and conventions that Codex can’t infer from the code, tests, or docs. Include a workflow when the project depends on it. Leave routine decisions about how to do the work to Codex.
+> Compare each change on the same tasks with the reasoning settings you use in production. If you need to tune a particular behavior, use the following excerpts from the Codex system prompt as a starting point.
 
-> When several agents share the machine, ask each to consider how many builds or tests it needs to run at once and to leave CPU and memory available for other work where possible. Give a demanding job room to use the full machine when it needs it. When wrapping up, have each agent stop the background jobs it started and remove the temporary files it created once they’re no longer needed.
+> Use this as a compact map of ChatGPT docs for Codex. Each page has a Markdown twin at `/docs/<slug>.md` for direct ingestion.
 
-**Supports:** Linking to OpenAI's stable latest-model guide and current Codex model guide for pruning stale formatting rules one at a time and reviewing multi-agent shared-machine conventions.
+**Supports:** Linking to OpenAI's unversioned latest-model guide for pruning stale formatting rules one at a time and to the Codex `llms.txt` index to discover model-specific Codex guides without pinning a retiring model version in CanonRail.
 
 **Does not decide:** Copying model-specific prose into CanonRail, automatic edits without testing cuts, or replacing a project's chosen conventions.
 

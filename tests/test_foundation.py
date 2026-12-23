@@ -3,6 +3,7 @@ import re
 import subprocess
 import unittest
 from pathlib import Path
+from urllib.parse import urlparse
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,6 +110,32 @@ FORBIDDEN_PROSE_CHARACTERS = {
     "✅": "decorative emoji",
 }
 PUBLIC_TEXT_SUFFIXES = {".json", ".md", ".py", ".txt", ".yaml", ".yml"}
+ALLOWED_LIVE_GUIDE_HOSTS = {
+    "code.claude.com",
+    "platform.claude.com",
+    "learn.chatgpt.com",
+    "developers.openai.com",
+    "antigravity.google",
+    "aistudio.google.com",
+}
+ALLOWED_GITHUB_HOSTS = {"github.com", "raw.githubusercontent.com"}
+ALLOWED_GITHUB_PREFIX = "/google-gemini/"
+
+
+def disallowed_live_guide_urls(text):
+    bad = []
+    for url in re.findall(r"https?://[^\s)>]+", text):
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme != "https":
+            bad.append(url)
+        elif host in ALLOWED_LIVE_GUIDE_HOSTS:
+            continue
+        elif host in ALLOWED_GITHUB_HOSTS and parsed.path.startswith(ALLOWED_GITHUB_PREFIX):
+            continue
+        else:
+            bad.append(url)
+    return bad
 
 
 def run_mdsmith(*args, stdin=None):
@@ -356,29 +383,29 @@ class CanonRailTests(unittest.TestCase):
             "/doctor prompt-audit",
             "/claude-api prompt-audit",
             "/skill-doctor",
-            "https://code.claude.com/docs/en/memory.md",
-            "https://code.claude.com/docs/en/best-practices.md",
-            "https://code.claude.com/docs/en/skills.md",
-            "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md",
-            "https://code.claude.com/docs/llms.txt",
-            "https://platform.claude.com/llms.txt",
-            "https://learn.chatgpt.com/docs/agent-configuration/agents-md.md",
-            "https://learn.chatgpt.com/docs/agent-configuration/rules.md",
-            "https://developers.openai.com/api/docs/guides/latest-model.md",
-            "https://learn.chatgpt.com/docs/customization/overview.md",
-            "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra.md",
-            "https://learn.chatgpt.com/docs/llms.txt",
-            "https://antigravity.google/docs/rules.md",
-            "https://antigravity.google/docs/skills.md",
-            "https://antigravity.google/docs/learn/prompting.md",
-            "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md",
-            "https://antigravity.google/llms.txt",
             "Check every finding against the actual repository and local tool setup before proposing it.",
             "Return proposals only.",
             "### Verified proposal against actual setup",
             "### Unverified default assumption",
         ):
             self.assertIn(required, live_guides)
+
+        urls = re.findall(r"https?://[^\s)>]+", live_guides)
+        self.assertGreaterEqual(len(urls), 12)
+        self.assertEqual(disallowed_live_guide_urls(live_guides), [])
+
+        sections = re.split(r"(?m)^## ", live_guides)
+        vendor_sections = {
+            name: next(s for s in sections if s.startswith(name))
+            for name in ("Anthropic", "OpenAI", "Google")
+        }
+        for name, body in vendor_sections.items():
+            section_urls = re.findall(r"https?://[^\s)>]+", body)
+            self.assertGreaterEqual(len(section_urls), 4, name)
+            self.assertTrue(
+                any(u.endswith("/llms.txt") for u in section_urls),
+                f"{name} section must include an llms.txt discovery index",
+            )
 
         foundation = (ROOT / "docs/research/foundation-sources.md").read_text(
             encoding="utf-8"
@@ -391,6 +418,23 @@ class CanonRailTests(unittest.TestCase):
         for source_id in ("L01", "L02", "L03", "L04", "L05"):
             self.assertIn(source_id, evidence)
         self.assertIn("## Admission record", evidence)
+
+    def test_live_guide_url_check_rejects_unofficial_hosts(self):
+        sample = (
+            "- [Good](https://learn.chatgpt.com/docs/agent-configuration/agents-md.md)\n"
+            "- [Good GH](https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/cli/gemini-md.md)\n"
+            "- [Bad host](https://example.com/agents-guide.md)\n"
+            "- [Bad GH](https://raw.githubusercontent.com/other-org/repo/main/AGENTS.md)\n"
+            "- [Plain http](http://learn.chatgpt.com/docs/llms.txt)\n"
+        )
+        self.assertEqual(
+            disallowed_live_guide_urls(sample),
+            [
+                "https://example.com/agents-guide.md",
+                "https://raw.githubusercontent.com/other-org/repo/main/AGENTS.md",
+                "http://learn.chatgpt.com/docs/llms.txt",
+            ],
+        )
 
     def test_skill_bundles_each_document_contract(self):
         contract_dir = ROOT / "skills/canonrail/references/contracts"

@@ -9,13 +9,13 @@ This page holds links only. Do not copy vendor advice into project instructions 
 2. Run a built-in instruction audit first when the active tool has one.
    In Claude Code, run `/doctor prompt-audit` (or `/claude-api prompt-audit`) and `/skill-doctor`.
 3. Open only the live guide pages for the active tool from the lists below.
-   Open a discovery index (`llms.txt`) only when checking for new or renamed model guides.
+   Open a discovery index (`llms.txt`) when checking for new or renamed model guides.
 4. Check every finding against the actual repository and local tool setup before proposing it.
    Check real settings (byte limits, fallback filenames, rule files), existing instruction files, and the tool version.
    Drop any finding that does not hold on that setup.
 5. Return proposals only.
    Cite the line in the file, the live guide link, and what improves.
-   Do not edit files automatically, and test each proposed cut before keeping it.
+   Do not edit files automatically. After an approved cut, run the repository's checks on a representative task to confirm nothing regressed.
 
 ## Anthropic (Claude Code and Claude models)
 
@@ -29,18 +29,17 @@ Run `/doctor prompt-audit` (or `/claude-api prompt-audit`) and `/skill-doctor` i
 
 ## OpenAI (Codex and OpenAI models)
 
-Codex has no built-in instruction audit command; open these pages directly.
+Open these pages directly when checking Codex instruction files.
 
 - [Codex AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md.md): discovery order, `project_doc_max_bytes`, `project_doc_fallback_filenames`, `AGENTS.override.md`.
 - [Codex command rules](https://learn.chatgpt.com/docs/agent-configuration/rules.md): Starlark `.rules` and how Codex splits or blocks compound shell commands.
-- [Latest model guide](https://developers.openai.com/api/docs/guides/latest-model.md): flagship model pointer and pruning broad formatting or style rules.
+- [Latest model guide](https://developers.openai.com/api/docs/guides/latest-model.md): current flagship model pointer and pruning broad formatting or style rules.
 - [Codex customization](https://learn.chatgpt.com/docs/customization/overview.md): dividing rules across `AGENTS.md`, skills, MCP, and subagents, and when to update `AGENTS.md`.
-- [Prompting GPT-6.2 in Codex](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra.md): keeping `AGENTS.md` lean and shared-machine build and cleanup guidance.
-- Discovery index (for new or renamed model guides): [Codex docs index](https://learn.chatgpt.com/docs/llms.txt).
+- Discovery index (for model-specific Codex guides and renamed pages): [Codex docs index](https://learn.chatgpt.com/docs/llms.txt).
 
 ## Google (Antigravity and Gemini CLI)
 
-Antigravity and Gemini CLI have no built-in instruction audit command; open these pages directly.
+Open these pages directly when checking Antigravity or Gemini CLI instruction files.
 
 - [Antigravity rules](https://antigravity.google/docs/rules.md): `AGENTS.md`, `GEMINI.md`, `.agents/rules/*.md` triggers, `@` includes, and size or token budgets.
 - [Antigravity skills](https://antigravity.google/docs/skills.md): `SKILL.md` metadata, triggers, token budgets, and rule versus skill boundaries.
@@ -54,14 +53,15 @@ Each paired example changes only whether the reviewer checked candidate findings
 
 ### Verified proposal against actual setup
 
-A Codex repository has a 28 KiB `AGENTS.md`.
-The reviewer reads the live OpenAI guides and notes two rules: the 32 KiB default cap and Starlark `.rules` command splitting.
-Next, the reviewer inspects the local setup.
-The config already sets `project_doc_max_bytes = 65536`, so the reviewer drops the size warning.
-The reviewer proposes only the verified fix where the file gives another tool's shell limit, citing the line and live link.
+A Codex repository has a 40 KiB `AGENTS.md`.
+The reviewer reads the live OpenAI guides and notes two points: the 32 KiB default cap and Starlark `.rules` command splitting.
+Next, the reviewer checks the local setup.
+The config already sets `project_doc_max_bytes = 65536`, so the 40 KiB file fits and the reviewer drops the size warning.
+The reviewer proposes only one verified fix: the file forbids chaining plain commands with `&&`, even though Codex splits plain chains.
+That proposal cites the exact line and live link.
 
 ### Unverified default assumption
 
-Use the same repository and live guides, but skip checking the local config.
-Proposing to cut the file to fit the 32 KiB default cap fails this rule.
-Flag the proposal as unverified against the actual setup before editing the file.
+Use the same 40 KiB `AGENTS.md` and live guides, but skip checking the local config.
+Proposing to cut the file below the 32 KiB default cap omits the setup check.
+Reject that proposal until the reviewer inspects `project_doc_max_bytes` in the actual setup.
